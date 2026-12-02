@@ -1,0 +1,37 @@
+name: Build Moonlight (retrogame_pad trigger fix)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.14206865"
+      - name: Apply trigger fix patch
+        run: git apply --verbose retrogame-pad-trigger-fix.patch
+      - name: Build non-root debug APK
+        run: ./gradlew --no-daemon :app:assembleNonRootDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonlight-retrogame-trigger-fix
+          path: app/build/outputs/apk/nonRoot/debug/*.apk
+          if-no-files-found: error
