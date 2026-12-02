@@ -1,0 +1,23 @@
+--- a/app/src/main/java/com/limelight/binding/input/ControllerHandler.java
++++ b/app/src/main/java/com/limelight/binding/input/ControllerHandler.java
+@@ -881,6 +881,20 @@
+                         context.leftTriggerAxis = MotionEvent.AXIS_Z;
+                         context.rightTriggerAxis = MotionEvent.AXIS_RZ;
+                     }
++
++                    // Anbernic handhelds expose their built-in pad as "retrogame_pad".
++                    // The Hall triggers arrive as digital KEYCODE_BUTTON_L2/R2 events,
++                    // but the device also declares Z/RZ axes that stay at 0. Moonlight
++                    // then treats those axes as analog triggers and handleAxisSet()
++                    // overwrites the digital trigger value with 0 on every stick
++                    // MotionEvent, making the trigger flicker while moving a stick.
++                    // Use digital triggers only for these devices.
++                    String lowerDevName = devName == null ? "" : devName.toLowerCase();
++                    if (lowerDevName.contains("retrogame") || lowerDevName.contains("anbernic")) {
++                        LimeLog.info("Using digital triggers for built-in Anbernic gamepad");
++                        context.leftTriggerAxis = -1;
++                        context.rightTriggerAxis = -1;
++                    }
+                 }
+ 
+                 // Triggers always idle negative on axes that are centered at zero
