@@ -25,14 +25,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK packages
+      - name: Use stable compileSdk 36
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          fi
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.14206865"
+          # runner preinstalls API 36, build-tools 37.0.0 and NDK 29.0.14206865,
+          # but API 37 is preview-only and not available from the stable sdkmanager channel.
+          # Moonlight targets SDK 36, so compiling against 36 is fully compatible.
+          sed -i 's/compileSdk 37/compileSdk 36/' app/build.gradle
+          grep -n 'compileSdk\|targetSdk\|ndkVersion' app/build.gradle
 
       - name: Apply trigger fix patch (embedded)
         run: |
